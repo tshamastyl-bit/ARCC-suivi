@@ -195,33 +195,47 @@
     return estVrai(val) ? '<span class="ok">✓</span>' : '<span class="no">✗</span>';
   }
 
+    // Lecteur CSV natif intégré (aucune bibliothèque externe requise)
+  function analyserCSV(texte) {
+    const lignes = texte.replace(/\r/g, "").split("\n").filter(l => l.trim() !== "");
+    if (lignes.length < 2) return [];
+
+    // Détecte automatiquement si le séparateur est ';' ou ','
+    const separateur = lignes[0].includes(";") ? ";" : ",";
+    const entetes = lignes[0].split(separateur).map(h => h.trim().replace(/^"|"$/g, ""));
+
+    return lignes.slice(1).map(ligne => {
+      const valeurs = ligne.split(separateur);
+      const obj = {};
+      entetes.forEach((cle, i) => {
+        obj[cle] = (valeurs[i] || "").trim().replace(/^"|"$/g, "");
+      });
+      return obj;
+    });
+  }
+
   function ouvrirActivite() {
     const bloc = document.getElementById("bloc-activite");
     bloc.classList.toggle("open");
 
     if (bloc.classList.contains("open") && !charge) {
-      Papa.parse(`${CONFIG.fichierCSV}?v=${Date.now()}`, {
-        download: true,
-        header: true,
-        skipEmptyLines: true,
-        complete: function(results) {
+      fetch(`${CONFIG.fichierCSV}?v=${Date.now()}`)
+        .then(reponse => {
+          if (!reponse.ok) throw new Error("Fichier introuvable (" + reponse.status + ")");
+          return reponse.text();
+        })
+        .then(texteCSV => {
           charge = true;
-          const lignesPropres = results.data.map(row => {
-            const obj = {};
-            for (const k in row) {
-              obj[k.trim()] = typeof row[k] === "string" ? row[k].trim() : row[k];
-            }
-            return obj;
-          });
+          const lignesPropres = analyserCSV(texteCSV);
           genererArbre(lignesPropres);
-        },
-        error: function() {
+        })
+        .catch(err => {
           document.getElementById("arbre-container").innerHTML =
-            `<span style="color:#dc2626;">Erreur de lecture du fichier <b>${CONFIG.fichierCSV}</b>.</span>`;
-        }
-      });
+            `<span style="color:#dc2626;">Erreur : impossible de lire <b>${CONFIG.fichierCSV}</b> (${err.message}).</span>`;
+        });
     }
   }
+
 
   function genererArbre(donnees) {
     const conteneur = document.getElementById("arbre-container");
