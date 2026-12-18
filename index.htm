@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Suivi Codesa</title>
+  <script src="https://cloudflare.com"></script>
+  <style>
+    :root {
+      --primary: #0f766e;
+      --primary-light: #f0fdfa;
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --text: #1e293b;
+      --border: #cbd5e1;
+      --tree-line: #94a3b8;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      margin: 0;
+      padding: 12px;
+    }
+
+    .container { max-width: 1050px; margin: auto; }
+
+    /* Ligne principale de l'activité à déplier */
+    .activite-row {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+    }
+
+    .activite-trigger {
+      padding: 14px 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      cursor: pointer;
+      user-select: none;
+      font-weight: 700;
+      font-size: 1.05rem;
+      color: var(--primary);
+      background: var(--card);
+      transition: background 0.2s;
+    }
+
+    .activite-trigger:hover { background: var(--primary-light); }
+    .activite-row.open > .activite-trigger {
+      background: var(--primary-light);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .arrow {
+      transition: transform 0.25s ease;
+      font-size: 0.85rem;
+    }
+    .open > .activite-trigger .arrow,
+    .open > .tree-label .arrow {
+      transform: rotate(90deg);
+    }
+
+    .activite-content {
+      display: none;
+      padding: 12px 14px;
+    }
+    .activite-row.open > .activite-content { display: block; }
+
+    /* Structure Champ Arbre (Prov -> Ant -> Zs) */
+    .tree-node {
+      margin-left: 14px;
+      padding-left: 12px;
+      border-left: 1px dashed var(--tree-line);
+      margin-top: 6px;
+    }
+    .tree-root > .tree-node { margin-left: 4px; }
+
+    .tree-label {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+      user-select: none;
+      font-weight: 600;
+      font-size: 0.95rem;
+    }
+
+    .lvl-prov > .tree-label { background: #e2e8f0; color: #0f172a; }
+    .lvl-ant  > .tree-label { background: #f1f5f9; color: #1e293b; font-size: 0.92rem; }
+    .lvl-zs   > .tree-label { background: var(--primary-light); color: var(--primary); font-size: 0.9rem; }
+
+    .tree-children {
+      display: none;
+      margin-top: 6px;
+    }
+    .tree-node.open > .tree-children { display: block; }
+
+    /* Tableau avec en-têtes fusionnés sur 2 lignes */
+    .table-wrapper {
+      overflow-x: auto;
+      margin-top: 6px;
+      margin-bottom: 10px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: #fff;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 720px;
+      font-size: 0.85rem;
+    }
+
+    th, td {
+      border: 1px solid #cbd5e1;
+      padding: 7px 8px;
+      text-align: center;
+    }
+
+    th {
+      background: #f8fafc;
+      font-weight: 700;
+      color: #0f172a;
+      font-style: italic;
+    }
+
+    /* Colonnes N° et Aire de Santé */
+    th.col-num, td.col-num { width: 38px; font-weight: 600; }
+    th.col-as, td.col-as {
+      text-align: left;
+      min-width: 150px;
+      font-weight: 600;
+      position: sticky;
+      left: 0;
+      background: #fff;
+      z-index: 1;
+    }
+    th.col-as { background: #f8fafc; }
+
+    /* Booléens : coche verte et croix rouge */
+    .ok { color: #16a34a; font-weight: 700; font-size: 1rem; }
+    .no { color: #dc2626; font-weight: 700; font-size: 0.95rem; }
+	    /* Ajustement automatique sur petits téléphones (moins 600px) */
+    @media (max-width: 600px) {
+      body { padding: 6px; }
+      .activite-content { padding: 8px 6px; }
+      .tree-node { margin-left: 6px; padding-left: 6px; }
+      table { font-size: 0.8rem; }
+      th.col-as, td.col-as { min-width: 115px; }
+    }
+	
+	
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <div class="activite-row" id="bloc-activite">
+    <div class="activite-trigger" onclick="ouvrirActivite()">
+      <span id="nom-activite">Suivi Codesa</span>
+      <span class="arrow">▶</span>
+    </div>
+    <div class="activite-content tree-root" id="arbre-container">
+      <span style="color:#64748b; font-size:0.9rem;">Chargement des données...</span>
+    </div>
+  </div>
+</div>
+
+<script>
+  // =========================================================================
+  // PARAMÈTRES À MODIFIER MANUELLEMENT SI BESOIN
+  // =========================================================================
+  const CONFIG = {
+    titreActivite: "Suivi Codesa",
+    fichierCSV: "suivi_codesa.csv"
+  };
+
+  document.getElementById("nom-activite").textContent = CONFIG.titreActivite;
+  let charge = false;
+
+  function estVrai(val) {
+    if (typeof val === "boolean") return val;
+    const v = String(val || "").trim().toLowerCase();
+    return ["1", "true", "vrai", "oui", "o", "yes", "y"].includes(v);
+  }
+
+  function iconeBool(val) {
+    return estVrai(val) ? '<span class="ok">✓</span>' : '<span class="no">✗</span>';
+  }
+
+  function ouvrirActivite() {
+    const bloc = document.getElementById("bloc-activite");
+    bloc.classList.toggle("open");
+
+    if (bloc.classList.contains("open") && !charge) {
+      Papa.parse(`${CONFIG.fichierCSV}?v=${Date.now()}`, {
+        download: true,
+        header: true,
+        skipEmptyLines: true,
+        complete: function(results) {
+          charge = true;
+          const lignesPropres = results.data.map(row => {
+            const obj = {};
+            for (const k in row) {
+              obj[k.trim()] = typeof row[k] === "string" ? row[k].trim() : row[k];
+            }
+            return obj;
+          });
+          genererArbre(lignesPropres);
+        },
+        error: function() {
+          document.getElementById("arbre-container").innerHTML =
+            `<span style="color:#dc2626;">Erreur de lecture du fichier <b>${CONFIG.fichierCSV}</b>.</span>`;
+        }
+      });
+    }
+  }
+
+  function genererArbre(donnees) {
+    const conteneur = document.getElementById("arbre-container");
+    if (!donnees || donnees.length === 0) {
+      conteneur.innerHTML = "<span>Aucune donnée disponible.</span>";
+      return;
+    }
+
+    // Regroupement : Prov -> Ant -> Zs
+    const arbre = {};
+    donnees.forEach(d => {
+      const prov = d.Prov || "Non défini";
+      const ant  = d.Ant  || "Non défini";
+      const zs   = d.Zs   || "Non défini";
+
+      if (!arbre[prov]) arbre[prov] = {};
+      if (!arbre[prov][ant]) arbre[prov][ant] = {};
+      if (!arbre[prov][ant][zs]) arbre[prov][ant][zs] = [];
+      arbre[prov][ant][zs].push(d);
+    });
+
+    let html = "";
+    for (const prov of Object.keys(arbre).sort()) {
+      let htmlAnt = "";
+      for (const ant of Object.keys(arbre[prov]).sort()) {
+        let htmlZs = "";
+        for (const zs of Object.keys(arbre[prov][ant]).sort()) {
+          const listeAs = arbre[prov][ant][zs];
+          htmlZs += `
+            <div class="tree-node lvl-zs">
+              <div class="tree-label" onclick="toggleBranche(this)">
+                <span class="arrow">▶</span>
+                <span>${zs}</span>
+              </div>
+              <div class="tree-children">
+                ${genererTableau(listeAs)}
+              </div>
+            </div>
+          `;
+        }
+        htmlAnt += `
+          <div class="tree-node lvl-ant">
+            <div class="tree-label" onclick="toggleBranche(this)">
+              <span class="arrow">▶</span>
+              <span>${ant}</span>
+            </div>
+            <div class="tree-children">${htmlZs}</div>
+          </div>
+        `;
+      }
+      html += `
+        <div class="tree-node lvl-prov">
+          <div class="tree-label" onclick="toggleBranche(this)">
+            <span class="arrow">▶</span>
+            <span>${prov}</span>
+          </div>
+          <div class="tree-children">${htmlAnt}</div>
+        </div>
+      `;
+    }
+
+    conteneur.innerHTML = html;
+  }
+
+  function genererTableau(listeAs) {
+    // Numérotation redémarre à 1 (index + 1) pour chaque Zone de Santé
+    const lignes = listeAs.map((item, index) => `
+      <tr>
+        <td class="col-num">${index + 1}</td>
+        <td class="col-as">${item.As || "-"}</td>
+        <td>${iconeBool(item["carte"])}</td>
+        <td>${iconeBool(item["R-Juin26"])}</td>
+        <td>${iconeBool(item["L-Juin26"])}</td>
+        <td>${iconeBool(item["R-Juill26"])}</td>
+        <td>${iconeBool(item["L-Juill26"])}</td>
+        <td>${iconeBool(item["R-Aout26"])}</td>
+        <td>${iconeBool(item["L-Aout26"])}</td>
+        <td>${iconeBool(item["R-Sept26"])}</td>
+        <td>${iconeBool(item["L-Sept26"])}</td>
+      </tr>
+    `).join("");
+
+    return `
+      <div class="table-wrapper">
+        <table>
+          <thead>
+            <tr>
+              <th rowspan="2" class="col-num">N°</th>
+              <th rowspan="2" class="col-as">Aire de Santé</th>
+              <th rowspan="2">carte</th>
+              <th colspan="2">juin-26</th>
+              <th colspan="2">juil-26</th>
+              <th colspan="2">Aout 2026</th>
+              <th colspan="2">sept-26</th>
+            </tr>
+            <tr>
+              <th>Rapport</th>
+              <th>L. Présence</th>
+              <th>Rapport</th>
+              <th>L. Présence</th>
+              <th>Rapport</th>
+              <th>L. Présence</th>
+              <th>Rapport</th>
+              <th>L. Présence</th>
+            </tr>
+          </thead>
+          <tbody>${lignes}</tbody>
+        </table>
+      </div>
+    `;
+  }
+
+  function toggleBranche(el) {
+    el.parentElement.classList.toggle("open");
+  }
+</script>
+
+</body>
+</html>
