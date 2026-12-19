@@ -1,357 +1,207 @@
 <!DOCTYPE html>
 <html lang="fr">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Suivi Codesa</title>
-  <script src="https://cloudflare.com"></script>
-  <style>
-    :root {
-      --primary: #0f766e;
-      --primary-light: #f0fdfa;
-      --bg: #f1f5f9;
-      --card: #ffffff;
-      --text: #1e293b;
-      --border: #cbd5e1;
-      --tree-line: #94a3b8;
-    }
-
-    body {
-      font-family: system-ui, -apple-system, sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      margin: 0;
-      padding: 12px;
-    }
-
-    .container { max-width: 1050px; margin: auto; }
-
-    /* Ligne principale de l'activité à déplier */
-    .activite-row {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      overflow: hidden;
-      box-shadow: 0 1px 3px rgba(0,0,0,0.06);
-    }
-
-    .activite-trigger {
-      padding: 14px 18px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      cursor: pointer;
-      user-select: none;
-      font-weight: 700;
-      font-size: 1.05rem;
-      color: var(--primary);
-      background: var(--card);
-      transition: background 0.2s;
-    }
-
-    .activite-trigger:hover { background: var(--primary-light); }
-    .activite-row.open > .activite-trigger {
-      background: var(--primary-light);
-      border-bottom: 1px solid var(--border);
-    }
-
-    .arrow {
-      transition: transform 0.25s ease;
-      font-size: 0.85rem;
-    }
-    .open > .activite-trigger .arrow,
-    .open > .tree-label .arrow {
-      transform: rotate(90deg);
-    }
-
-    .activite-content {
-      display: none;
-      padding: 12px 14px;
-    }
-    .activite-row.open > .activite-content { display: block; }
-
-    /* Structure Champ Arbre (Prov -> Ant -> Zs) */
-    .tree-node {
-      margin-left: 14px;
-      padding-left: 12px;
-      border-left: 1px dashed var(--tree-line);
-      margin-top: 6px;
-    }
-    .tree-root > .tree-node { margin-left: 4px; }
-
-    .tree-label {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      padding: 8px 10px;
-      border-radius: 6px;
-      cursor: pointer;
-      user-select: none;
-      font-weight: 600;
-      font-size: 0.95rem;
-    }
-
-    .lvl-prov > .tree-label { background: #e2e8f0; color: #0f172a; }
-    .lvl-ant  > .tree-label { background: #f1f5f9; color: #1e293b; font-size: 0.92rem; }
-    .lvl-zs   > .tree-label { background: var(--primary-light); color: var(--primary); font-size: 0.9rem; }
-
-    .tree-children {
-      display: none;
-      margin-top: 6px;
-    }
-    .tree-node.open > .tree-children { display: block; }
-
-    /* Tableau avec en-têtes fusionnés sur 2 lignes */
-    .table-wrapper {
-      overflow-x: auto;
-      margin-top: 6px;
-      margin-bottom: 10px;
-      border: 1px solid var(--border);
-      border-radius: 6px;
-      background: #fff;
-    }
-
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      min-width: 720px;
-      font-size: 0.85rem;
-    }
-
-    th, td {
-      border: 1px solid #cbd5e1;
-      padding: 7px 8px;
-      text-align: center;
-    }
-
-    th {
-      background: #f8fafc;
-      font-weight: 700;
-      color: #0f172a;
-      font-style: italic;
-    }
-
-    /* Colonnes N° et Aire de Santé */
-    th.col-num, td.col-num { width: 38px; font-weight: 600; }
-    th.col-as, td.col-as {
-      text-align: left;
-      min-width: 150px;
-      font-weight: 600;
-      position: sticky;
-      left: 0;
-      background: #fff;
-      z-index: 1;
-    }
-    th.col-as { background: #f8fafc; }
-
-    /* Booléens : coche verte et croix rouge */
-    .ok { color: #16a34a; font-weight: 700; font-size: 1rem; }
-    .no { color: #dc2626; font-weight: 700; font-size: 0.95rem; }
-	    /* Ajustement automatique sur petits téléphones (moins 600px) */
-    @media (max-width: 600px) {
-      body { padding: 6px; }
-      .activite-content { padding: 8px 6px; }
-      .tree-node { margin-left: 6px; padding-left: 6px; }
-      table { font-size: 0.8rem; }
-      th.col-as, td.col-as { min-width: 115px; }
-    }
-	
-	
-  </style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Suivi CODESA - Totaux par Prov, Ant et ZS</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, sans-serif; margin: 20px; background: #f4f6f9; color: #333; }
+        .header-bar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 15px; }
+        h2 { color: #1e3a8a; margin: 0; }
+        .subtitle { color: #64748b; font-size: 0.9em; margin-top: 4px; }
+        .controls { display: flex; gap: 10px; flex-wrap: wrap; }
+        button { background: #1e3a8a; color: white; border: none; padding: 8px 14px; border-radius: 6px; cursor: pointer; font-size: 13px; font-weight: 600; }
+        button:hover { background: #2563eb; }
+        button.secondary { background: #475569; }
+        button.secondary:hover { background: #334155; }
+        .table-container { overflow-x: auto; background: white; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
+        table { width: 100%; border-collapse: collapse; font-size: 13px; text-align: center; }
+        th, td { border: 1px solid #cbd5e1; padding: 8px 6px; }
+        thead th { background: #1e3a8a; color: white; font-weight: 600; }
+        thead tr:nth-child(2) th { background: #2563eb; font-size: 12px; }
+        td.text-left { text-align: left; padding-left: 10px; }
+        .oui { color: #16a34a; font-weight: bold; font-size: 15px; }
+        .non { color: #dc2626; font-size: 14px; }
+        tr.total-zs { background: #eff6ff; font-weight: bold; color: #1e40af; }
+        tr.total-ant { background: #dbeafe; font-weight: bold; color: #1e3a8a; }
+        tr.total-prov { background: #bfdbfe; font-weight: bold; color: #172554; font-size: 13.5px; }
+        tr.total-general { background: #1e3a8a; color: white; font-weight: bold; font-size: 14px; }
+        .hidden-row { display: none; }
+    </style>
 </head>
 <body>
 
-<div class="container">
-  <div class="activite-row" id="bloc-activite">
-    <div class="activite-trigger" onclick="ouvrirActivite()">
-      <span id="nom-activite">GAVI Transition</span>
-      <span class="arrow">▶</span>
-    </div>
-    <div class="activite-content tree-root" id="arbre-container">
-      <span style="color:#64748b; font-size:0.9rem;">Chargement des données...</span>
-    </div>
-  </div>
-</div>
-
-<script>
-  // =========================================================================
-  // PARAMÈTRES À MODIFIER MANUELLEMENT SI BESOIN
-  // =========================================================================
-  const CONFIG = {
-    titreActivite: "Suivi Activités Plan d'Action GAVI Transition",
-    fichierCSV: "Suivi plan d'action GAVI TRANSITION Global.csv"
-  };
-
-  document.getElementById("nom-activite").textContent = CONFIG.titreActivite;
-  let charge = false;
-
-  function estVrai(val) {
-    if (typeof val === "boolean") return val;
-    const v = String(val || "").trim().toLowerCase();
-    return ["1", "true", "vrai", "oui", "o", "yes", "y"].includes(v);
-  }
-
-  function iconeBool(val) {
-    return estVrai(val) ? '<span class="ok">✓</span>' : '<span class="no">✗</span>';
-  }
-
-    // Lecteur CSV natif intégré (aucune bibliothèque externe requise)
-  function analyserCSV(texte) {
-    const lignes = texte.replace(/\r/g, "").split("\n").filter(l => l.trim() !== "");
-    if (lignes.length < 2) return [];
-
-    // Détecte automatiquement si le séparateur est ';' ou ','
-    const separateur = lignes[0].includes(";") ? ";" : ",";
-    const entetes = lignes[0].split(separateur).map(h => h.trim().replace(/^"|"$/g, ""));
-
-    return lignes.slice(1).map(ligne => {
-      const valeurs = ligne.split(separateur);
-      const obj = {};
-      entetes.forEach((cle, i) => {
-        obj[cle] = (valeurs[i] || "").trim().replace(/^"|"$/g, "");
-      });
-      return obj;
-    });
-  }
-
-  function ouvrirActivite() {
-    const bloc = document.getElementById("bloc-activite");
-    bloc.classList.toggle("open");
-
-    if (bloc.classList.contains("open") && !charge) {
-      fetch(`${CONFIG.fichierCSV}?v=${Date.now()}`)
-        .then(reponse => {
-          if (!reponse.ok) throw new Error("Fichier introuvable (" + reponse.status + ")");
-          return reponse.text();
-        })
-        .then(texteCSV => {
-          charge = true;
-          const lignesPropres = analyserCSV(texteCSV);
-          genererArbre(lignesPropres);
-        })
-        .catch(err => {
-          document.getElementById("arbre-container").innerHTML =
-            `<span style="color:#dc2626;">Erreur : impossible de lire <b>${CONFIG.fichierCSV}</b> (${err.message}).</span>`;
-        });
-    }
-  }
-
-
-  function genererArbre(donnees) {
-    const conteneur = document.getElementById("arbre-container");
-    if (!donnees || donnees.length === 0) {
-      conteneur.innerHTML = "<span>Aucune donnée disponible.</span>";
-      return;
-    }
-
-    // Regroupement : Prov -> Ant -> Zs
-    const arbre = {};
-    donnees.forEach(d => {
-      const prov = d.Prov || "Non défini";
-      const ant  = d.Ant  || "Non défini";
-      const zs   = d.Zs   || "Non défini";
-
-      if (!arbre[prov]) arbre[prov] = {};
-      if (!arbre[prov][ant]) arbre[prov][ant] = {};
-      if (!arbre[prov][ant][zs]) arbre[prov][ant][zs] = [];
-      arbre[prov][ant][zs].push(d);
-    });
-
-    let html = "";
-    for (const prov of Object.keys(arbre).sort()) {
-      let htmlAnt = "";
-      for (const ant of Object.keys(arbre[prov]).sort()) {
-        let htmlZs = "";
-        for (const zs of Object.keys(arbre[prov][ant]).sort()) {
-          const listeAs = arbre[prov][ant][zs];
-          htmlZs += `
-            <div class="tree-node lvl-zs">
-              <div class="tree-label" onclick="toggleBranche(this)">
-                <span class="arrow">▶</span>
-                <span>${zs}</span>
-              </div>
-              <div class="tree-children">
-                ${genererTableau(listeAs)}
-              </div>
-            </div>
-          `;
-        }
-        htmlAnt += `
-          <div class="tree-node lvl-ant">
-            <div class="tree-label" onclick="toggleBranche(this)">
-              <span class="arrow">▶</span>
-              <span>${ant}</span>
-            </div>
-            <div class="tree-children">${htmlZs}</div>
-          </div>
-        `;
-      }
-      html += `
-        <div class="tree-node lvl-prov">
-          <div class="tree-label" onclick="toggleBranche(this)">
-            <span class="arrow">▶</span>
-            <span>${prov}</span>
-          </div>
-          <div class="tree-children">${htmlAnt}</div>
+    <div class="header-bar">
+        <div>
+            <h2>Tableau de Suivi CODESA</h2>
+            <div class="subtitle" id="status-msg">Chargement...</div>
         </div>
-      `;
-    }
+        <div class="controls">
+            <button id="toggle-as-btn" onclick="toggleAS()">Masquer le détail des AS</button>
+            <button class="secondary" onclick="regenerateSimulation()">Nouvelle simulation</button>
+        </div>
+    </div>
 
-    conteneur.innerHTML = html;
-  }
-
-    function genererTableau(listeAs) {
-    // Récupère automatiquement les noms exacts des colonnes du CSV dans l'ordre
-    const colonnes = Object.keys(listeAs[0]);
-
-    const lignes = listeAs.map((item, index) => {
-      // Les colonnes booléennes sont celles de l'index 4 (5e colonne) à l'index 12 (13e colonne)
-      const cellulesBool = colonnes.slice(4, 13).map(col => `<td>${iconeBool(item[col])}</td>`).join("");
-      
-      return `
-        <tr>
-          <td class="col-num">${index + 1}</td>
-          <td class="col-as">${item[colonnes[3]] || "-"}</td>
-          ${cellulesBool}
-        </tr>
-      `;
-    }).join("");
-
-    return `
-      <div class="table-wrapper">
-        <table>
-          <thead>
-            <tr>
-              <th rowspan="2" class="col-num">N°</th>
-              <th rowspan="2" class="col-as">Aire de Santé</th>
-              <th rowspan="2">carte</th>
-              <th colspan="2">juin-26</th>
-              <th colspan="2">juil-26</th>
-              <th colspan="2">Aout 2026</th>
-              <th colspan="2">sept-26</th>
-            </tr>
-            <tr>
-              <th>Rapport</th>
-              <th>L. Présence</th>
-              <th>Rapport</th>
-              <th>L. Présence</th>
-              <th>Rapport</th>
-              <th>L. Présence</th>
-              <th>Rapport</th>
-              <th>L. Présence</th>
-            </tr>
-          </thead>
-          <tbody>${lignes}</tbody>
+    <div class="table-container">
+        <table id="suivi-table">
+            <thead>
+                <tr>
+                    <th rowspan="2">Province</th>
+                    <th rowspan="2">Antenne</th>
+                    <th rowspan="2">Zone de Santé</th>
+                    <th rowspan="2">N°</th>
+                    <th rowspan="2">Aire de Santé (AS)</th>
+                    <th rowspan="2">Cartes</th>
+                    <th colspan="2">Juin 26</th>
+                    <th colspan="2">Juillet 26</th>
+                    <th colspan="2">Août 26</th>
+                    <th colspan="2">Septembre 26</th>
+                </tr>
+                <tr>
+                    <th>R-Juin26</th><th>L-Juin26</th>
+                    <th>R-Juill26</th><th>L-Juill26</th>
+                    <th>R-Aout26</th><th>L-Aout26</th>
+                    <th>R-Sept26</th><th>L-Sept26</th>
+                </tr>
+            </thead>
+            <tbody id="table-body"></tbody>
         </table>
-      </div>
-    `;
-  }
+    </div>
 
+    <script>
+        const BOOL_COLS = ['Cartes', 'R-Juin26', 'L-Juin26', 'R-Juill26', 'L-Juill26', 'R-Aout26', 'L-Aout26', 'R-Sept26', 'L-Sept26'];
 
-  function toggleBranche(el) {
-    el.parentElement.classList.toggle("open");
-  }
-</script>
+        const SIM_DATA = [
+            { prov: 'Kinshasa', ant: 'Antenne Est', zs: 'ZS Maluku 1', asList: ['AS Ngamanzo', 'AS Menkao', 'AS Kimpoko'] },
+            { prov: 'Kinshasa', ant: 'Antenne Est', zs: 'ZS Nsele', asList: ['AS Kinkole', 'AS Mpasa 1', 'AS Mikonga'] },
+            { prov: 'Kinshasa', ant: 'Antenne Ouest', zs: 'ZS Ngaliema', asList: ['AS Binza Pigeon', 'AS Djelo Binza', 'AS Kinsuka'] },
+            { prov: 'Kinshasa', ant: 'Antenne Ouest', zs: 'ZS Selembao', asList: ['AS Madiata', 'AS Badiadingi'] },
+            { prov: 'Kongo Central', ant: 'Antenne Matadi', zs: 'ZS Matadi', asList: ['AS Ville Haute', 'AS Mvuzi', 'AS Soyo'] },
+            { prov: 'Kongo Central', ant: 'Antenne Boma', zs: 'ZS Boma', asList: ['AS Kalamu', 'AS Nzadi'] }
+        ];
 
+        let hideDetails = false;
+
+        function parseCSV(text) {
+            const lines = text.trim().split(/\r?\n/);
+            if (lines.length < 2) return [];
+            const sep = lines[0].includes(';') ? ';' : ',';
+            const headers = lines[0].split(sep).map(h => h.trim());
+            return lines.slice(1).map(line => {
+                const values = line.split(sep).map(v => v.trim());
+                const obj = {};
+                headers.forEach((h, i) => obj[h] = values[i] || '');
+                return obj;
+            });
+        }
+
+        function generateRandomData() {
+            const data = [];
+            SIM_DATA.forEach(g => {
+                g.asList.forEach(asName => {
+                    const row = { 'Province': g.prov, 'Antenne': g.ant, 'Zone de sante': g.zs, 'Aire de sante': asName };
+                    BOOL_COLS.forEach(col => row[col] = Math.random() > 0.25 ? '1' : '0');
+                    data.push(row);
+                });
+            });
+            return data;
+        }
+
+        function isTrue(val) {
+            if (!val) return false;
+            const v = String(val).trim().toLowerCase();
+            return ['1', 'true', 'oui', 'vrai', 'x'].includes(v);
+        }
+
+        function formatBool(val) {
+            return isTrue(val) ? '<span class="oui">✔</span>' : '<span class="non">✖</span>';
+        }
+
+        function emptyTotals() {
+            const t = { count: 0 };
+            BOOL_COLS.forEach(c => t[c] = 0);
+            return t;
+        }
+
+        function addTotals(target, source) {
+            target.count += source.count;
+            BOOL_COLS.forEach(c => target[c] += source[c]);
+        }
+
+        function renderTotalRow(label, totals, css) {
+            let cells = `<td colspan="5" class="text-left">${label} (${totals.count} AS)</td>`;
+            BOOL_COLS.forEach(c => cells += `<td>${totals[c]}</td>`);
+            return `<tr class="${css}">${cells}</tr>`;
+        }
+
+        function buildTable(data) {
+            const tbody = document.getElementById('table-body');
+            const rows = data.filter(r => r.Province && r['Aire de sante']);
+            rows.sort((a, b) => a.Province.localeCompare(b.Province) || a.Antenne.localeCompare(b.Antenne) || a['Zone de sante'].localeCompare(b['Zone de sante']));
+
+            let html = '', totZS = emptyTotals(), totAnt = emptyTotals(), totProv = emptyTotals(), totGen = emptyTotals(), numAs = 0;
+
+            for (let i = 0; i < rows.length; i++) {
+                const r = rows[i], next = rows[i + 1];
+                numAs++;
+                const cls = hideDetails ? 'as-row hidden-row' : 'as-row';
+                let rowHtml = `<tr class="${cls}"><td class="text-left">${r.Province}</td><td class="text-left">${r.Antenne}</td><td class="text-left">${r['Zone de sante']}</td><td>${numAs}</td><td class="text-left">${r['Aire de sante']}</td>`;
+
+                totZS.count++;
+                BOOL_COLS.forEach(c => {
+                    if (isTrue(r[c])) totZS[c]++;
+                    rowHtml += `<td>${formatBool(r[c])}</td>`;
+                });
+                html += rowHtml + '</tr>';
+
+                const endZS = !next || next['Zone de sante'] !== r['Zone de sante'] || next.Antenne !== r.Antenne || next.Province !== r.Province;
+                const endAnt = !next || next.Antenne !== r.Antenne || next.Province !== r.Province;
+                const endProv = !next || next.Province !== r.Province;
+
+                if (endZS) {
+                    html += renderTotalRow(`Total ZS : ${r['Zone de sante']}`, totZS, 'total-zs');
+                    addTotals(totAnt, totZS);
+                    totZS = emptyTotals();
+                    numAs = 0;
+                }
+                if (endAnt) {
+                    html += renderTotalRow(`Total Antenne : ${r.Antenne}`, totAnt, 'total-ant');
+                    addTotals(totProv, totAnt);
+                    totAnt = emptyTotals();
+                }
+                if (endProv) {
+                    html += renderTotalRow(`Total Province : ${r.Province}`, totProv, 'total-prov');
+                    addTotals(totGen, totProv);
+                    totProv = emptyTotals();
+                }
+            }
+            if (rows.length > 0) html += renderTotalRow('TOTAL GÉNÉRAL', totGen, 'total-general');
+            tbody.innerHTML = html;
+        }
+
+        function toggleAS() {
+            hideDetails = !hideDetails;
+            document.getElementById('toggle-as-btn').textContent = hideDetails ? 'Afficher le détail des AS' : 'Masquer le détail des AS';
+            document.querySelectorAll('.as-row').forEach(tr => tr.classList.toggle('hidden-row', hideDetails));
+        }
+
+        function regenerateSimulation() {
+            document.getElementById('status-msg').textContent = 'Mode Simulation actif (données générées automatiquement).';
+            buildTable(generateRandomData());
+        }
+
+        fetch('Suivi plan d action GAVI TRANSITION Global.csv')
+            .then(res => { if (!res.ok) throw new Error(); return res.text(); })
+            .then(txt => {
+                const parsed = parseCSV(txt);
+                if (parsed.length > 0) {
+                    document.getElementById('status-msg').textContent = 'Source : fichier donnees.csv chargé.';
+                    buildTable(parsed);
+                } else {
+                    regenerateSimulation();
+                }
+            })
+            .catch(() => regenerateSimulation());
+    </script>
 </body>
 </html>
