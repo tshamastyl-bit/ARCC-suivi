@@ -300,23 +300,22 @@
     conteneur.innerHTML = html;
   }
 
-  function genererTableau(listeAs) {
-    // Numérotation redémarre à 1 (index + 1) pour chaque Zone de Santé
-    const lignes = listeAs.map((item, index) => `
-      <tr>
-        <td class="col-num">${index + 1}</td>
-        <td class="col-as">${item.As || "-"}</td>
-        <td>${iconeBool(item["carte"])}</td>
-        <td>${iconeBool(item["R-Juin26"])}</td>
-        <td>${iconeBool(item["L-Juin26"])}</td>
-        <td>${iconeBool(item["R-Juill26"])}</td>
-        <td>${iconeBool(item["L-Juill26"])}</td>
-        <td>${iconeBool(item["R-Aout26"])}</td>
-        <td>${iconeBool(item["L-Aout26"])}</td>
-        <td>${iconeBool(item["R-Sept26"])}</td>
-        <td>${iconeBool(item["L-Sept26"])}</td>
-      </tr>
-    `).join("");
+    function genererTableau(listeAs) {
+    // Récupère automatiquement les noms exacts des colonnes du CSV dans l'ordre
+    const colonnes = Object.keys(listeAs[0]);
+
+    const lignes = listeAs.map((item, index) => {
+      // Les colonnes booléennes sont celles de l'index 4 (5e colonne) à l'index 12 (13e colonne)
+      const cellulesBool = colonnes.slice(4, 13).map(col => `<td>${iconeBool(item[col])}</td>`).join("");
+      
+      return `
+        <tr>
+          <td class="col-num">${index + 1}</td>
+          <td class="col-as">${item[colonnes[3]] || "-"}</td>
+          ${cellulesBool}
+        </tr>
+      `;
+    }).join("");
 
     return `
       <div class="table-wrapper">
@@ -347,6 +346,7 @@
       </div>
     `;
   }
+
 
   function toggleBranche(el) {
     el.parentElement.classList.toggle("open");
